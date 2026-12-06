@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lisbonne décembre 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+/* VOICE everyday travel companion, used on a phone in the street
+   IDEA a Lisbon tram ticket + azulejo tile: cobalt and white, tram-yellow marks what matters
+   PICTURE the trip drawn as a tram line through the 4 districts, today's stop lit
+   COLOUR cobalt #1747a6 dominant, white tiles, tram yellow #f5b800 accent; night = deep cobalt
+   TYPE Barlow Condensed (tram signage) + Inter
+   LAYOUT header band with tram line; sticky tab bar; one column of content, 2 columns above 900px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1328);--ink:light-dark(#101a33,#eef2fb);--mut:light-dark(#53607e,#a9b4cf);--az:light-dark(#1747a6,#5b8cf0);--az2:light-dark(#e9effb,#15224a);--line:light-dark(#d5ddef,#24335f);--y:#f5b800;--card:light-dark(#f6f8fd,#111c3a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Inter,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+a{color:var(--az)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:999px;background:var(--az2);color:var(--az);font-weight:600;white-space:nowrap}
+.note{font-size:13px;color:var(--mut)}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:#1747a6;color:#fff;position:relative;overflow:hidden}
+.hero .wrap{padding-top:22px;padding-bottom:18px;position:relative}
+.hero h1{font-size:clamp(36px,6vw,52px)}
+.hero p{margin:6px 0 0;color:#dbe5ff}
+.hero .meta{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:12px;font-size:15px}
+.hero .meta b{color:#f5b800;font-weight:600}
+.tiles{position:absolute;inset:0;opacity:.13;pointer-events:none}
+.tram{margin-top:16px;height:118px;position:relative}
+.tram svg{position:absolute;inset:0;width:100%;height:100%}
+</style>
+<header class="hero">
+  <svg class="tiles" aria-hidden="true"><defs><pattern id="az" width="56" height="56" patternUnits="userSpaceOnUse"><rect width="56" height="56" fill="none" stroke="#fff" stroke-width="1"/><circle cx="28" cy="28" r="11" fill="none" stroke="#fff" stroke-width="2"/><path d="M28 6v12M28 38v12M6 28h12M38 28h12" stroke="#fff" stroke-width="2"/><circle cx="0" cy="0" r="7" fill="#fff"/><circle cx="56" cy="0" r="7" fill="#fff"/><circle cx="0" cy="56" r="7" fill="#fff"/><circle cx="56" cy="56" r="7" fill="#fff"/></pattern></defs><rect width="100%" height="100%" fill="url(#az)"/></svg>
+  <div class="wrap">
+    <h1>Lisbonne, 7–11 décembre</h1>
+    <p>Belém, le cœur historique, les illuminations de Noël et le Myriad pour finir.</p>
+    <div class="meta"><span id="cd">—</span><span>Vol aller <b>13h20</b> Marseille → <b>14h45</b> Lisbonne</span><span>Retour <b>12h45</b> → <b>16h05</b></span></div>
+    <div class="tram" id="tram" aria-label="Le séjour en quatre quartiers"></div>
+  </div>
+</header>
+
+<style>
+.tabs{position:sticky;top:0;z-index:1000;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tabs a{flex:none;text-decoration:none;color:var(--mut);font-weight:600;padding:14px 12px;min-height:48px;border-bottom:3px solid transparent;font-size:15px}
+.tabs a[aria-current=page]{color:var(--ink);border-bottom-color:var(--y)}
+.view{display:none;padding:22px 0 48px}.view.on{display:block}
+.view h2{font-size:clamp(30px,4vw,40px);margin-bottom:6px}
+.lead{color:var(--mut);margin:0 0 16px;max-width:70ch}
+</style>
+<nav class="tabs" aria-label="Sections"><div class="wrap" id="tabs"></div></nav>
+
+<main class="wrap">
+
+<!-- PLANNING -->
+<style>
+.days{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}
+.day{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:8px 12px;min-width:92px;text-align:left;cursor:pointer;min-height:44px}
+.day b{display:block;font-family:"Barlow Condensed";font-size:20px}
+.day small{color:var(--mut);font-size:13px}
+.day.on{background:#1747a6;color:#fff;border-color:#1747a6}.day.on small{color:#dbe5ff}
+.dhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:flex-end;margin:6px 0 12px}
+.dhead h3{font-size:28px}
+.wx{font-size:14px;color:var(--mut)}
+.grid2{display:grid;gap:24px}
+@media(min-width:900px){.grid2{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}}
+.sched{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.sched li{display:grid;grid-template-columns:72px minmax(0,1fr) 44px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.sched .t{font-family:"Barlow Condensed";font-size:22px;font-weight:700;color:var(--az);white-space:nowrap}
+.sched .w{font-weight:500}
+.sched .w small{display:block;color:var(--mut);font-weight:400;font-size:13px}
+.sched li.done .w{text-decoration:line-through;color:var(--mut)}
+.chk{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:transparent;cursor:pointer;color:var(--az);font-size:18px}
+li.done .chk{background:var(--y);border-color:var(--y);color:#101a33}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.box h4{margin:0 0 8px;font-size:16px}
+.eat{display:grid;gap:8px}
+.eat div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding-bottom:6px}
+.eat div:last-child{border:0}
+.eat span{color:var(--mut);font-size:14px;white-space:nowrap}
+.pick{border-left:4px solid var(--y);padding-left:10px;font-size:15px;margin:10px 0 0}
+.opt{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
+.opt button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer}
+.opt button.on{background:var(--y);border-color:var(--y);color:#101a33;font-weight:600}
+.warn{background:light-dark(#fff6d6,#3a2f08);border:1px solid #f5b800;border-radius:12px;padding:10px 12px;font-size:14px;margin:0 0 12px}
+</style>
+<section class="view" id="planning">
+  <h2>Planning</h2>
+  <p class="lead">Coche ce que tu as fait au fur et à mesure. Tes coches restent enregistrées sur ce téléphone.</p>
+  <div class="days" id="days"></div>
+  <div id="dayview"></div>
+  <p class="note">Horaires, prix et ouvertures repris de ton programme : à revérifier la veille.</p>
+</section>
+
+<!-- GUIDE -->
+<style>
+.zones{display:grid;gap:16px}
+@media(min-width:760px){.zones{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.zone h3{font-size:24px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.place{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.place:last-child{border:0}
+.place p{margin:2px 0 0;font-size:14px;color:var(--mut)}
+.place a{flex:none;font-size:14px;font-weight:600;align-self:center;white-space:nowrap}
+.spec{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
+.spec div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.spec b{display:block}.spec span{color:var(--mut);font-size:14px}
+</style>
+<section class="view" id="guide">
+  <h2>Guide</h2>
+  <p class="lead">Tous les lieux du séjour, par quartier. « Itinéraire » ouvre Google Maps.</p>
+  <div class="zones" id="zones"></div>
+  <h3 style="font-size:26px;margin:28px 0 10px">Spécialités à goûter</h3>
+  <div class="spec" id="spec"></div>
+</section>
+
+<!-- CARTE -->
+<style>
+#map{height:min(70vh,560px);border-radius:14px;border:1px solid var(--line);background:var(--az2)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin:10px 0;font-size:14px}
+.legend span{display:flex;align-items:center;gap:6px}
+.leaflet-container{font:14px Inter,sans-serif}
+</style>
+<section class="view" id="carte">
+  <h2>Carte</h2>
+  <p class="lead">Chaque point a la couleur de son jour. Touche un point pour l'itinéraire.</p>
+  <div class="legend" id="legend"></div>
+  <div id="map"></div>
+  <p class="note" id="mapnote">Positions approximatives, à l'échelle du quartier.</p>
+</section>
+
+<!-- PREPARER -->
+<style>
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.list li.done span{text-decoration:line-through;color:var(--mut)}
+.bar{height:10px;background:var(--az2);border-radius:999px;overflow:hidden;margin:8px 0 16px}
+.bar i{display:block;height:100%;background:var(--y);width:0}
+.addrow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+input,select{font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+input:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.btn{border:0;background:#1747a6;color:#fff;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:600;cursor:pointer}
+.ghost{border:1px solid var(--line);background:transparent;color:var(--mut);border-radius:10px;padding:8px 12px;min-height:44px;cursor:pointer}
+</style>
+<section class="view" id="preparer">
+  <h2>Avant le départ</h2>
+  <p class="lead">Les points à régler d'ici lundi.</p>
+  <div class="bar"><i id="pbar"></i></div>
+  <ul class="list" id="prep"></ul>
+</section>
+
+<section class="view" id="valise">
+  <h2>Valise</h2>
+  <p class="lead">Lisbonne en décembre : doux mais humide. Ajoute ou retire ce que tu veux.</p>
+  <div class="bar"><i id="vbar"></i></div>
+  <ul class="list" id="val"></ul>
+  <form class="addrow" id="vform"><input id="vin" placeholder="Ajouter un objet" style="flex:1 1 220px"><button class="btn">Ajouter</button></form>
+</section>
+
+<!-- BUDGET -->
+<style>
+.bgrid{display:grid;gap:20px}
+@media(min-width:900px){.bgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.big{font-family:"Barlow Condensed";font-size:clamp(40px,7vw,64px);font-weight:700;color:var(--az);line-height:1}
+.brow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.brow .m{height:8px;grid-column:1/-1;background:var(--az2);border-radius:999px;overflow:hidden}
+.brow .m i{display:block;height:100%;background:var(--az)}
+.brow .m i.over{background:#e0452c}
+.brow b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.exp{list-style:none;margin:10px 0 0;padding:0}
+.exp li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.exp b{white-space:nowrap}
+</style>
+<section class="view" id="budget">
+  <h2>Budget</h2>
+  <p class="lead">Budget prévu à gauche, dépenses réelles à droite. Note chaque dépense sur place.</p>
+  <div class="bgrid">
+    <div class="box">
+      <div class="note">Dépensé sur le budget prévu</div>
+      <div class="big" id="btot">—</div>
+      <div id="brows"></div>
+      <p class="note">Budget total 1 600 €. Hôtels : Altis 714 € + Myriad 230 €. Vol : 136 €. Reste 520 € pour la vie sur place. Modifiables ci-dessous.</p>
+      <div id="bedit" class="addrow"></div>
+    </div>
+    <div class="box">
+      <h4>Ajouter une dépense</h4>
+      <form class="addrow" id="eform"><input id="elab" placeholder="Ex. Time Out Market" style="flex:2 1 160px"><input id="eamt" type="number" step="0.01" inputmode="decimal" placeholder="€" style="flex:1 1 90px"><select id="ecat"></select><button class="btn">Ajouter</button></form>
+      <ul class="exp" id="elist"></ul>
+    </div>
+  </div>
+</section>
+
+<!-- OUTILS -->
+<style>
+.tools{display:grid;gap:16px}
+@media(min-width:760px){.tools{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:15px}
+.kv dt{color:var(--mut)}.kv dd{margin:0;font-weight:500}
+.phr div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+.phr b{font-weight:600}.phr span{color:var(--mut);text-align:right}
+.clock{font-family:"Barlow Condensed";font-size:44px;font-weight:700;color:var(--az);line-height:1}
+</style>
+<section class="view" id="outils">
+  <h2>Outils</h2>
+  <div class="tools">
+    <div class="box"><h4>Heure à Lisbonne</h4><div class="clock" id="clk">—</div><p class="note">Une heure de moins qu'en France.</p></div>
+    <div class="box"><h4>Pourboire</h4><div class="addrow" style="margin:0"><input id="tip" type="number" inputmode="decimal" value="40" style="width:110px" aria-label="Addition en euros"><span style="align-self:center">€ d'addition</span></div><p id="tipout" style="margin:10px 0 4px"></p><p class="note">Au Portugal le pourboire est facultatif ; 5 à 10 % est un usage courant (estimation).</p></div>
+    <div class="box"><h4>Infos utiles</h4><dl class="kv">
+      <dt>Urgences</dt><dd>112</dd>
+      <dt>Jour férié</dt><dd>Mardi 8 décembre</dd>
+      <dt>Taxe de séjour</dt><dd>4 € par nuit, payée à l'hôtel (email Altis)</dd>
+      <dt>Spa Altis Belém</dt><dd>10h–20h</dd>
+      <dt>Spa Myriad</dt><dd>8h30–21h</dd>
+      <dt>Lever / coucher</dt><dd>vers 7h45 / 17h15</dd>
+      <dt>Métro</dt><dd>1,90 € le trajet, 6h30–1h</dd>
+      <dt>Prises</dt><dd>Comme en France, pas d'adaptateur</dd>
+    </dl><p class="note">Horaires des spas et soleil : d'après ton programme.</p></div>
+    <div class="box phr"><h4>Phrases utiles</h4><div id="phr"></div></div>
+  </div>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const S={get(k,d){try{const v=localStorage.getItem('lx26_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('lx26_'+k,JSON.stringify(v))}catch(e){}}};
+const C={lun:'#1747a6',mar:'#e07a1f',mer:'#c2185b',jeu:'#0f8b8d',ven:'#7a5af5'};
+const gm=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q+', Lisboa');
+
+const DAYS=[
+ {k:'lun',d:'Lun 7',t:'Arrivée, spa et Belém',z:'Belém',items:[['13h20','Décollage de Marseille','heure française'],['14h45','Arrivée à Lisbonne',''],['15h00','Rendez-vous pro (2 × 30 min)','15h–16h'],['16h00','Uber vers Altis Belém',''],['16h45','Check-in, découverte de la chambre',''],['17h00','Piscine, sauna, hammam',"jusqu'à 18h45"],['19h00','Balade jusqu\'à la tour de Belém',''],['19h30','Dîner',''],['20h30','Monument des Découvertes illuminé',''],['21h00','Verre au bar de l\'hôtel','']],
+  eat:[['Gastrobar 38º41º','dans ton hôtel, au bord de l\'eau','30–50 €'],['Pão Pão Queijo Queijo','sandwichs, pitas','6–15 €'],['SUD Lisboa Terrazza','chic, à côté du MAAT','45–80 €']],pick:'Dîner à l\'hôtel le premier soir.',alt:'MAAT (extérieur) et la marina de Belém.'},
+ {k:'mar',d:'Mar 8',t:'Belém, LX Factory, Noël',z:'Belém → Alcântara → Baixa',warn:'Jour férié : horaires des restaurants à vérifier.',items:[['7h30','Petit-déjeuner',''],['8h00','Jardins de la Praça do Império',''],['8h30','Monastère des Hiéronymites','extérieur'],['8h45','Jardins Vasco da Gama, pavillon thaï',''],['9h15','Café et Pastéis de Belém','deux pastéis + café'],['10h30','Rendez-vous pro','10h30–11h'],['11h15','Pilar 7 Bridge Experience','ascenseur annoncé en maintenance : 372 marches'],['12h15','LX Factory',''],['13h00','Déjeuner à LX Factory',''],['15h00','Rendez-vous pro','15h–15h30'],['15h30','Spa','jusqu\'à 17h'],['17h30','Wonderland Lisboa','entrée gratuite, grande roue 6 €'],['18h45','Illuminations de l\'Avenida da Liberdade',''],['19h15','Rossio, marché de Noël et dîner','']],
+  eat:[['Cantina LX','portugais, viandes (midi)','15–25 €'],['A Praça','méditerranéen (midi)','15–25 €'],['Bonjardim','poulet piri-piri (soir)','15–25 €'],['Casa do Alentejo','cadre historique (soir)','25–40 €']],pick:'Bonjardim le soir, ou grignoter au marché de Noël.',alt:'Belvédère du parc Eduardo VII, Príncipe Real, MAAT si Pilar 7 fermé.'},
+ {k:'mer',d:'Mer 9',t:'Le cœur historique',z:'Alfama, Baixa, Chiado',items:[['7h00','Petit-déjeuner',''],['7h45','Uber vers Martim Moniz',''],['8h15','Tramway 28','partir tôt pour éviter la file'],['9h00','Château São Jorge','environ 1h30'],['10h30','Belvédère Portas do Sol',''],['10h50','Belvédère Santa Luzia',''],['11h15','Balade dans l\'Alfama',''],['12h00','Praça do Comércio',''],['12h30','Rua Augusta, ascenseur Santa Justa','extérieur'],['13h15','Déjeuner au Time Out Market','pastel de nata chez Manteigaria'],['14h15','Pink Street',''],['15h00','Retour à l\'hôtel',''],['15h30','Spa et massage','massage vers 16h30, à réserver'],['18h30','Uber vers le Chiado',''],['19h00','Dîner',''],['20h00','Balade Chiado et Bairro Alto','']],
+  eat:[['Time Out Market','leitão, bacalhau à Brás (midi)','10–25 €'],['Cantinho do Avillez','portugais moderne (soir)','35–55 €'],['Trindade','brasserie, azulejos','25–45 €'],['BAHR & Terrace','rooftop du Bairro Alto Hotel','60–100 €']],pick:'Cantinho do Avillez le soir.',alt:'Cristo Rei en ferry, Senhora do Monte, croisière, soirée fado.'},
+ {k:'jeu',d:'Jeu 10',t:'Changement d\'hôtel, Myriad',z:'Belém → Parque das Nações',items:[['7h30','Petit-déjeuner',''],['10h00','Monument des Découvertes, terrasse','ouverture 10h'],['11h00','Check-out Altis Belém',''],['11h15','Uber vers le Myriad',''],['12h00','Balade face au pont Vasco da Gama',''],['12h45','Déjeuner',''],['13h45','Télécabine Lisboa','7,50 € aller, 9,50 € A/R'],['14h00','Jardins d\'eau, promenade',''],['15h00','Check-in Myriad',''],['15h30','Spa panoramique','jusqu\'à 17h30'],['17h45','Apéritif au River Lounge','']],
+  eve:{match:[['18h30','Départ vers le stade',''],['19h00','Repas rapide au Colombo',''],['19h30','Entrée au stade',''],['20h00','Benfica – OFI Crète','Ligue Europa, place 35–70 € (tarif non-membre)'],['22h45','Retour au Myriad','métro 1,90 € ou Uber'],['23h00','Babylon 360°','si tu as encore de l\'énergie']],
+       myriad:[['18h30','Cocktail au Babylon 360°','15–25 € le verre'],['19h15','Dîner',''],['20h30','Casino ou promenade',''],['21h30','Retour en chambre','']]},
+  eat:[['O Forno do Leitão do Zé','sandwich cochon de lait (midi)','8–15 €'],['Butchers','steakhouse (soir)','25–50 €'],['River Lounge','restaurant du Myriad','35–65 €']],pick:'Le programme conseille de sauter le match pour profiter du Myriad.',alt:'Casino de Lisbonne, jardins Garcia de Orta, prolonger le spa.'},
+ {k:'ven',d:'Ven 11',t:'Détente et retour',z:'Parque das Nações',items:[['6h30','Balade au lever du soleil','facultatif'],['8h00','Petit-déjeuner',''],['8h30','Dernière séance de spa',''],['9h30','Bagages',''],['10h00','Check-out',''],['10h15','Uber vers l\'aéroport',''],['12h45','Décollage',''],['16h05','Arrivée à Marseille','heure française']],
+  eat:[['Aéroport','sandwich, pastel de nata','10–20 €']],pick:'Profite du spa avant de partir.',alt:'Café face au Tage ou jardins Garcia de Orta.'}
+];
+
+const PLACES=[
+ ['Altis Belém Hotel & Spa','Belém','lun',38.6935,-9.2090,'Ton hôtel 7–10 déc.'],
+ ['Tour de Belém','Belém','lun',38.6916,-9.2160,''],
+ ['Padrão dos Descobrimentos','Belém','lun',38.6936,-9.2057,'Illuminé le soir, terrasse jeudi 10h'],
+ ['MAAT','Belém','lun',38.6957,-9.1950,'Architecture, extérieur gratuit'],
+ ['SUD Lisboa','Belém','lun',38.6956,-9.1972,'Restaurant chic'],
+ ['Mosteiro dos Jerónimos','Belém','mar',38.6979,-9.2068,'Extérieur'],
+ ['Jardim da Praça do Império','Belém','mar',38.6955,-9.2065,''],
+ ['Pastéis de Belém','Belém','mar',38.6975,-9.2032,'Pâtisserie historique'],
+ ['Pilar 7 Bridge Experience','Alcântara','mar',38.6957,-9.1772,'Vérifier l\'ascenseur'],
+ ['LX Factory','Alcântara','mar',38.7034,-9.1785,'Street art, déjeuner'],
+ ['Wonderland Lisboa','Avenida et Rossio','mar',38.7287,-9.1540,'Parc Eduardo VII, 10h–23h'],
+ ['Avenida da Liberdade','Avenida et Rossio','mar',38.7196,-9.1453,'Illuminations'],
+ ['Rossio','Avenida et Rossio','mar',38.7139,-9.1394,'Marché de Noël'],
+ ['Bonjardim','Avenida et Rossio','mar',38.7158,-9.1410,'Poulet piri-piri'],
+ ['Casa do Alentejo','Avenida et Rossio','mar',38.7155,-9.1405,''],
+ ['Martim Moniz','Alfama et Baixa','mer',38.7163,-9.1357,'Départ du tram 28'],
+ ['Castelo de São Jorge','Alfama et Baixa','mer',38.7139,-9.1335,'Environ 1h30'],
+ ['Miradouro Portas do Sol','Alfama et Baixa','mer',38.7124,-9.1302,''],
+ ['Miradouro de Santa Luzia','Alfama et Baixa','mer',38.7118,-9.1307,''],
+ ['Praça do Comércio','Alfama et Baixa','mer',38.7076,-9.1365,''],
+ ['Elevador de Santa Justa','Alfama et Baixa','mer',38.7121,-9.1394,'Extérieur'],
+ ['Time Out Market Lisboa','Chiado et Cais do Sodré','mer',38.7069,-9.1459,'Déjeuner'],
+ ['Pink Street','Chiado et Cais do Sodré','mer',38.7071,-9.1443,''],
+ ['Cantinho do Avillez Chiado','Chiado et Cais do Sodré','mer',38.7096,-9.1420,'Dîner'],
+ ['Cervejaria Trindade','Chiado et Cais do Sodré','mer',38.7124,-9.1427,''],
+ ['Bairro Alto Hotel','Chiado et Cais do Sodré','mer',38.7104,-9.1430,'BAHR & Terrace'],
+ ['MYRIAD by SANA Hotels','Parque das Nações','jeu',38.7629,-9.0948,'Ton hôtel 10–11 déc.'],
+ ['Torre Vasco da Gama','Parque das Nações','jeu',38.7633,-9.0952,'Babylon 360°'],
+ ['Telecabine Lisboa','Parque das Nações','jeu',38.7612,-9.0940,'11h–18h en hiver'],
+ ['Casino Lisboa','Parque das Nações','jeu',38.7682,-9.0953,''],
+ ['Estádio da Luz','Parque das Nações','jeu',38.7527,-9.1847,'Benfica – OFI, 20h'],
+ ['Centro Colombo','Parque das Nações','jeu',38.7547,-9.1880,'Repas avant le match'],
+ ['Aeroporto de Lisboa','Parque das Nações','ven',38.7742,-9.1342,'Vol 12h45']
+];
+const ZC={'Belém':'#1747a6','Alcântara':'#e07a1f','Avenida et Rossio':'#e07a1f','Alfama et Baixa':'#c2185b','Chiado et Cais do Sodré':'#c2185b','Parque das Nações':'#0f8b8d'};
+
+/* Tram picture */
+const STOPS=[['Belém','lun'],['Alcântara','mar'],['Baixa · Alfama','mer'],['Parque das Nações','jeu']];
+const tram=document.getElementById('tram');
+const drawTram=()=>{const W=tram.clientWidth,H=tram.clientHeight,m=W<520?36:60,y=H*.5,step=(W-2*m)/(STOPS.length-1);const cur=curDay();let s=`<path d="M${m-20} ${y}C${W*.3} ${y-26},${W*.6} ${y+26},${W-m+20} ${y}" fill="none" stroke="#f5b800" stroke-width="6" stroke-linecap="round"/>`;
+ STOPS.forEach((p,i)=>{const x=m+i*step,yy=y+Math.sin(i/(STOPS.length-1)*Math.PI*2)*-4;const on=DAYS[cur]&&(DAYS[cur].k===p[1]||(p[1]==='jeu'&&DAYS[cur].k==='ven'));s+=`<circle cx="${x}" cy="${yy}" r="${on?13:9}" fill="${on?'#f5b800':'#1747a6'}" stroke="#fff" stroke-width="4"/>`;const lab=W<520?p[0].split(' ')[0]:p[0];s+=`<text x="${x}" y="${yy+(i%2?-24:34)}" text-anchor="middle" fill="#fff" font-family="Barlow Condensed" font-weight="700" font-size="${W<520?15:18}">${lab}</text>`});
+ tram.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${s}</svg>`};
+function curDay(){const n=new Date();if(n.getFullYear()===2026&&n.getMonth()===11&&n.getDate()>=7&&n.getDate()<=11)return n.getDate()-7;return S.get('day',0)}
+
+/* Countdown */
+const dep=new Date('2026-12-07T13:20:00+01:00');
+const tick=()=>{const d=dep-new Date(),el=document.getElementById('cd');if(d>0){const h=Math.floor(d/36e5);el.innerHTML=`Départ dans <b>${Math.floor(h/24)} j ${h%24} h</b>`}else{el.innerHTML=new Date()<new Date('2026-12-11T17:05:00+01:00')?'<b>Tu es à Lisbonne</b>':'Voyage terminé'}
+ document.getElementById('clk').textContent=new Date().toLocaleTimeString('fr-FR',{timeZone:'Europe/Lisbon',hour:'2-digit',minute:'2-digit'})};
+
+/* Planning */
+let day=curDay(),eve=S.get('eve','myriad');const done=S.get('done',{});let WX=null;
+const renderDays=()=>{document.getElementById('days').innerHTML=DAYS.map((d,i)=>`<button class="day${i===day?' on':''}" data-i="${i}"><b>${d.d}</b><small>${d.z.split(' ')[0]}</small></button>`).join('')};
+const li=(it,key)=>`<li class="${done[key]?'done':''}" data-k="${key}"><span class="t">${it[0]}</span><span class="w">${it[1]}${it[2]?`<small>${it[2]}</small>`:''}</span><button class="chk" aria-label="Marquer fait">${done[key]?'✓':''}</button></li>`;
+const renderDay=()=>{const d=DAYS[day];let h=`<div class="dhead"><h3 style="color:${C[d.k]}">${d.t}</h3><span class="wx" id="wx">${wxText(day)}</span></div>`;if(d.warn)h+=`<div class="warn">${d.warn}</div>`;
+ h+=`<div class="grid2"><div><ul class="sched">${d.items.map((it,j)=>li(it,d.k+j)).join('')}</ul>`;
+ if(d.eve){h+=`<h4 style="margin:18px 0 8px">Jeudi soir</h4><div class="opt"><button data-e="match" class="${eve==='match'?'on':''}">Match du Benfica</button><button data-e="myriad" class="${eve==='myriad'?'on':''}">Soirée au Myriad</button></div><ul class="sched">${d.eve[eve].map((it,j)=>li(it,'e'+eve+j)).join('')}</ul>`;if(eve==='match')h+=`<p class="note">Billets sur la billetterie officielle du Benfica. Disponibilité non vérifiée.</p>`}
+ h+=`</div><div><div class="box"><h4>Où manger</h4><div class="eat">${d.eat.map(e=>`<div><span style="color:var(--ink)"><b>${e[0]}</b><br><small style="color:var(--mut)">${e[1]}</small></span><span>${e[2]}</span></div>`).join('')}</div><p class="pick">${d.pick}</p></div><div class="box"><h4>Si tu as envie d'autre chose</h4><p style="margin:0">${d.alt}</p></div></div></div>`;
+ document.getElementById('dayview').innerHTML=h;S.set('day',day);drawTram()};
+document.getElementById('days').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b)return;day=+b.dataset.i;renderDays();renderDay()});
+document.getElementById('dayview').addEventListener('click',e=>{const c=e.target.closest('.chk');if(c){const k=c.closest('li').dataset.k;done[k]=!done[k];S.set('done',done);renderDay();return}const o=e.target.closest('[data-e]');if(o){eve=o.dataset.e;S.set('eve',eve);renderDay()}});
+
+/* Weather (live where the network allows it) */
+const WMO=c=>c===0?'Soleil':c<=3?'Nuageux':c<=48?'Brouillard':c<=67?'Pluie':c<=77?'Neige':c<=82?'Averses':'Orage';
+function wxText(i){if(!WX)return 'Météo : chargement…';if(WX==='x')return 'Météo en direct indisponible ici';const t=WX.time.indexOf('2026-12-'+String(7+i).padStart(2,'0'));if(t<0)return 'Prévision pas encore disponible';return `${WMO(WX.weathercode[t])} · ${Math.round(WX.temperature_2m_min[t])}–${Math.round(WX.temperature_2m_max[t])} °C · pluie ${WX.precipitation_probability_max[t]??'?'} %`}
+fetch('https://api.open-meteo.com/v1/forecast?latitude=38.72&longitude=-9.14&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FLisbon&forecast_days=16').then(r=>r.json()).then(j=>{WX=j.daily}).catch(()=>{WX='x'}).finally(()=>{const w=document.getElementById('wx');if(w)w.textContent=wxText(day)});
+
+/* Guide */
+const zones=[...new Set(PLACES.map(p=>p[1]))];
+document.getElementById('zones').innerHTML=zones.map(z=>`<div class="box zone"><h3><span class="dot" style="background:${ZC[z]}"></span>${z}</h3>${PLACES.filter(p=>p[1]===z).map(p=>`<div class="place"><div><b>${p[0]}</b>${p[5]?`<p>${p[5]}</p>`:''}</div><a href="${gm(p[0])}" target="_blank" rel="noopener">Itinéraire</a></div>`).join('')}</div>`).join('');
+const SPEC=[['Pastel de nata','1,50–3 €'],['Bifana','sandwich porc mariné, 4–8 €'],['Bacalhau à Brás','morue, 15–20 €'],['Leitão assado','cochon de lait, 15–25 €'],['Frango piri-piri','poulet grillé, 12–20 €'],['Bitoque','steak, œuf, frites, 12–20 €'],['Francesinha','sandwich gratiné, 13–20 €'],['Prego no pão','sandwich bœuf, 5–10 €']];
+document.getElementById('spec').innerHTML=SPEC.map(s=>`<div><b>${s[0]}</b><span>${s[1]}</span></div>`).join('');
+
+/* Map */
+let map=null;
+const legend=DAYS.map(d=>`<span><i class="dot" style="background:${C[d.k]}"></i>${d.d}</span>`).join('');document.getElementById('legend').innerHTML=legend;
+const initMap=()=>{if(map||!window.L){if(!window.L)document.getElementById('mapnote').textContent='Carte indisponible ici : utilise les liens « Itinéraire » du Guide.';else map.invalidateSize();return}
+ map=L.map('map',{scrollWheelZoom:false});const tl=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap, © CARTO',maxZoom:19});let err=0;tl.on('tileerror',()=>{if(++err===3)document.getElementById('mapnote').textContent='Le fond de carte ne se charge pas dans cet aperçu : les points restent placés, et chaque point ouvre Google Maps.'});tl.addTo(map);
+ const pts=PLACES.map(p=>L.circleMarker([p[3],p[4]],{radius:/Hotel|Hotels/.test(p[0])?11:7,color:'#fff',weight:2,fillColor:C[p[2]],fillOpacity:1}).bindPopup(`<b>${p[0]}</b><br>${p[5]||''}<br><a href="${gm(p[0])}" target="_blank" rel="noopener">Itinéraire Google Maps</a>`).addTo(map));
+ map.fitBounds(L.featureGroup(pts).getBounds(),{padding:[20,20]})};
+
+/* Checklists */
+const PREP=[['Altis Belém réservé (7–10), 714 €',0],['Myriad réservé (10–11), 230 €',0],['Réserver le massage mercredi vers 16h30',0],["Faire l'enregistrement du vol",0],["Carte d'identité et chargeurs",0],["Vérifier l'accès au spa des deux hôtels",0],["Vérifier l'ascenseur du Pilar 7",0],['Décider pour le match du Benfica',0],['Restaurants ouverts le mardi 8 (férié)',0],['Regarder la météo la veille',0]];
+const VAL=['Maillot de bain','Tongs pour le spa','Veste imperméable','Pull ou sweat chaud','Parapluie compact','Chaussures confortables (pavés et pentes)','Tenue pour le dîner','Carte d\'identité','Chargeur et batterie externe','Écouteurs','Trousse de toilette','Lunettes de soleil'];
+const listUI=(id,bar,key,items,removable)=>{const st=S.get(key,{});const extra=removable?S.get(key+'_x',[]):[];const all=items.map(x=>Array.isArray(x)?x[0]:x).concat(extra);const urg=items.map(x=>Array.isArray(x)&&x[1]);
+ const r=()=>{document.getElementById(id).innerHTML=all.map((t,i)=>`<li class="${st[t]?'done':''}"><button class="chk" data-t="${i}" aria-label="Cocher">${st[t]?'✓':''}</button><span style="flex:1">${t}${urg[i]?' <span class="tag" style="background:#f5b800;color:#101a33">urgent</span>':''}</span>${removable&&i>=items.length?`<button class="ghost" data-x="${i}">Retirer</button>`:''}</li>`).join('');const n=all.filter(t=>st[t]).length;document.getElementById(bar).style.width=(all.length?n/all.length*100:0)+'%'};
+ document.getElementById(id).addEventListener('click',e=>{const c=e.target.closest('[data-t]');if(c){const t=all[+c.dataset.t];st[t]=!st[t];S.set(key,st);r()}const x=e.target.closest('[data-x]');if(x){all.splice(+x.dataset.x,1);S.set(key+'_x',all.slice(items.length));r()}});
+ r();return{add:t=>{all.push(t);S.set(key+'_x',all.slice(items.length));r()}}};
+const prep=listUI('prep','pbar','prep',PREP,false);
+const val=listUI('val','vbar','val',VAL,true);
+document.getElementById('vform').addEventListener('submit',e=>{e.preventDefault();const v=document.getElementById('vin');const t=v.value.trim();if(t){val.add(t.replace(/[<>&"]/g,''));v.value=''}});
+
+/* Budget */
+const CATS=[['Hôtels',944],['Vol',136],['Repas',250],['Transports',120],['Loisirs et extras',150]];
+let plan=S.get('plan5',Object.fromEntries(CATS));let exps=S.get('exps3',[['Vol aller-retour',136,'Vol'],['Altis Belém 3 nuits',714,'Hôtels'],['Myriad 1 nuit',230,'Hôtels']]);
+const eur=n=>n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('ecat').innerHTML=CATS.map(c=>`<option>${c[0]}</option>`).join('');
+const rB=()=>{const spent={};exps.forEach(e=>spent[e[2]]=(spent[e[2]]||0)+e[1]);const tp=Object.values(plan).reduce((a,b)=>a+ +b,0),ts=exps.reduce((a,e)=>a+e[1],0);
+ document.getElementById('btot').textContent=`${eur(ts)} / ${eur(tp)}`;
+ document.getElementById('brows').innerHTML=CATS.map(([c])=>{const p=+plan[c]||0,s=spent[c]||0;return `<div class="brow"><span>${c}</span><b>${eur(s)} / ${eur(p)}</b><div class="m"><i class="${s>p?'over':''}" style="width:${Math.min(100,p?s/p*100:0)}%"></i></div></div>`}).join('');
+ document.getElementById('elist').innerHTML=exps.length?exps.map((e,i)=>`<li><span>${esc(e[0])} <span class="note">· ${esc(e[2])}</span></span><span><b>${eur(e[1])}</b> <button class="ghost" data-d="${i}" aria-label="Supprimer">×</button></span></li>`).join(''):'<li class="note">Aucune dépense pour l\'instant.</li>'};
+document.getElementById('bedit').innerHTML=CATS.map(([c])=>`<label class="note" style="display:flex;flex-direction:column;gap:2px;flex:1 1 120px">${c}<input type="number" step="0.01" data-p="${c}" value="${plan[c]}"></label>`).join('');
+document.getElementById('bedit').addEventListener('input',e=>{const c=e.target.dataset.p;if(c){plan[c]=+e.target.value||0;S.set('plan5',plan);rB()}});
+document.getElementById('eform').addEventListener('submit',e=>{e.preventDefault();const l=document.getElementById('elab').value.trim(),a=parseFloat(document.getElementById('eamt').value);if(!l||!(a>0))return;exps.unshift([l,a,document.getElementById('ecat').value]);S.set('exps3',exps);document.getElementById('elab').value='';document.getElementById('eamt').value='';rB()});
+document.getElementById('elist').addEventListener('click',e=>{const d=e.target.closest('[data-d]');if(d){exps.splice(+d.dataset.d,1);S.set('exps3',exps);rB()}});
+
+/* Outils */
+const tip=()=>{const v=parseFloat(document.getElementById('tip').value)||0;document.getElementById('tipout').innerHTML=`5 % : <b>${eur(v*.05)}</b> · 10 % : <b>${eur(v*.1)}</b>`};document.getElementById('tip').addEventListener('input',tip);
+const PHR=[['Bonjour','Bom dia'],['Bonsoir','Boa noite'],['Merci','Obrigado'],["L'addition, s'il vous plaît",'A conta, por favor'],['Combien ça coûte ?','Quanto custa?'],['Excusez-moi','Desculpe'],['Parlez-vous français ?','Fala francês?'],['Une table pour une personne','Uma mesa para um'],['Un café (expresso)','Uma bica']];
+document.getElementById('phr').innerHTML=PHR.map(p=>`<div><span style="color:var(--ink);text-align:left">${p[0]}</span><b>${p[1]}</b></div>`).join('');
+
+/* Tabs + hash routing */
+const TABS=[['planning','Planning'],['guide','Guide'],['carte','Carte'],['preparer','Préparer'],['valise','Valise'],['budget','Budget'],['outils','Outils']];
+document.getElementById('tabs').innerHTML=TABS.map(t=>`<a href="#${t[0]}" data-v="${t[0]}">${t[1]}</a>`).join('');
+const route=()=>{const v=TABS.some(t=>t[0]===location.hash.slice(1))?location.hash.slice(1):'planning';document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id===v));document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===v)||a.setAttribute('aria-current',a.dataset.v===v?'page':'false'));document.querySelectorAll('#tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(v==='carte')setTimeout(initMap,50)};
+addEventListener('hashchange',route);
+
+renderDays();renderDay();route();tick();setInterval(tick,30000);tip();rB();
+const roT=new ResizeObserver(drawTram);roT.observe(tram);
+}
+</script>
+</body>
+</html>
