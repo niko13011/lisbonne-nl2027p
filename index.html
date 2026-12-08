@@ -331,7 +331,7 @@ document.getElementById('spec').innerHTML=SPEC.map(s=>`<div><b>${s[0]}</b><span>
 let map=null;
 const legend=DAYS.map(d=>`<span><i class="dot" style="background:${C[d.k]}"></i>${d.d}</span>`).join('');document.getElementById('legend').innerHTML=legend;
 const initMap=()=>{if(map||!window.L){if(!window.L)document.getElementById('mapnote').textContent='Carte indisponible ici : utilise les liens « Itinéraire » du Guide.';else map.invalidateSize();return}
- map=L.map('map',{scrollWheelZoom:false});const tl=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap, © CARTO',maxZoom:19});let err=0;tl.on('tileerror',()=>{if(++err===3)document.getElementById('mapnote').textContent='Le fond de carte ne se charge pas dans cet aperçu : les points restent placés, et chaque point ouvre Google Maps.'});tl.addTo(map);
+ map=L.map('map',{scrollWheelZoom:false});const tl=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',maxZoom:19});let err=0;tl.on('tileerror',()=>{if(++err===3)document.getElementById('mapnote').textContent='Le fond de carte ne se charge pas dans cet aperçu : les points restent placés, et chaque point ouvre Google Maps.'});tl.addTo(map);
  const pts=PLACES.map(p=>L.circleMarker([p[3],p[4]],{radius:/Hotel|Hotels/.test(p[0])?11:7,color:'#fff',weight:2,fillColor:C[p[2]],fillOpacity:1}).bindPopup(`<b>${p[0]}</b><br>${p[5]||''}<br><a href="${gm(p[0])}" target="_blank" rel="noopener">Itinéraire Google Maps</a>`).addTo(map));
  map.fitBounds(L.featureGroup(pts).getBounds(),{padding:[20,20]})};
 
